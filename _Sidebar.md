@@ -1,1 +1,0 @@
-aquí el texto
