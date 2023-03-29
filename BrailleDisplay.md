@@ -45,6 +45,14 @@ Actualizar la pantalla del `BrailleDisplay` utilizando el método `update`.
 código completo:
 ```
 #include <Arduino.h>
+#include <PluggableUSB.h>
+#include <HID.h>
+
+#define NUM_CELLS 20
+#define NUM_DOTS 8
+#define NUM_BUTTONS 6
+
+#include <Arduino.h>
 
 class BrailleDisplay {
 public:
@@ -99,6 +107,7 @@ void BrailleDisplay::setup() {
     routerKey = new byte[cells]();
     rowRouterKey = new byte[cells]();
     dotBrailleCell = new byte[cells * dots]();
+    
 }
 
 // Actualiza la página actual
@@ -135,8 +144,15 @@ void BrailleDisplay::setBrailleCell(byte cell, byte dots) {
     }
 }
 
+//
+void readBrailleCell(byte cell, byte * dots) {
+  for (int i = 0; i < NUM_DOTS; i++) {
+    dots[i] = braillePage[(cell * NUM_DOTS) + i];
+  }
+}
+
 // Ejemplo de uso
-BrailleDisplay display(20, 8); // Crear objeto BrailleDisplay con 20 celdas de 8 puntos cada una
+BrailleDisplay display(NUM_CELLS, NUM_DOTS); // Crear objeto BrailleDisplay con 20 celdas de 8 puntos cada una
 
 void setup() {
     Serial.begin(9600); // Iniciar comunicación serial
@@ -151,6 +167,15 @@ void loop() {
   display.setBrailleCell(0, 0b00001011); // Configurar la celda de Braille en la posición 0 con los puntos 1, 2 y 4 activados
   display.setBrailleCell(1, 0b00000111); // Configurar la celda de Braille en la posición 1 con los puntos 1, 2 y 3 activados
   display.update(); // Actualizar la pantalla del BrailleDisplay
+
+  byte dots[NUM_DOTS];
+  readBrailleCell(0, dots); // Leer los puntos de la celda en la posición 0
+  Serial.print("Puntos de la celda 0: ");
+  for (int i = 0; i < NUM_DOTS; i++) {
+    Serial.print(dots[i]);
+  }
+  Serial.println();
+
 }
 ```
 
@@ -176,3 +201,13 @@ Para actualizar un punto en particular de una celda de Braille, puedes utilizar 
 (0b00000001). El operador | se utiliza para combinar el patrón de puntos actual con el nuevo patrón, de modo que el punto especificado se activa (1) y los demás puntos se mantienen igual.
 
 Es importante tener en cuenta que la función `update()` debe ser llamada después de haber utilizado las funciones `setButton()`, `setRouter()` y `setBrailleCell()` para actualizar la página actual de la pantalla Braille con el contenido actualizado. La función `update()` enviará un informe de actualización a la pantalla Braille a través de la función `HID().SendReport()`.
+
+### función `readBrailleCell`:
+
+La función `readBrailleCell` es utilizada para leer los puntos de una celda específica en la variable `braillePage` y guardarlos en un array de bytes llamado `dots`. La función toma dos argumentos:
+
+`byte cell`: que indica la celda que se quiere leer, tomando valores del 0 al 19 en el ejemplo dado.
+`byte *dots`: que es un puntero a un array de bytes, donde se van a guardar los puntos de la celda.
+La función utiliza un bucle for que recorre los puntos de la celda específica en la variable `braillePage` y los guarda en el array `dots`. La fórmula utilizada para acceder a los puntos de la celda es `(cell * NUM_DOTS) + i`, donde `cell` es la celda que se quiere leer, `NUM_DOTS` es la cantidad de puntos por celda (8 en este caso) y i es el índice actual del bucle.
+
+En resumen, la función `readBrailleCell` es una forma conveniente de leer los puntos de una celda específica en la variable `braillePage` y guardarlos en un array de bytes, lo que permite trabajar con los puntos de manera más sencilla y eficiente en otros lugares del código para mostrarlo en la única celda física al llamarse desde las celdas virtuales.
